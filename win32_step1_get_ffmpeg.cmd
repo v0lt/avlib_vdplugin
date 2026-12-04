@@ -29,7 +29,7 @@ IF %COUNT% EQU 15 (
   GOTO :END
 )
 
-SET FFMPEG_ZIP=ffmpeg-n9.0-latest-win32-gpl-shared-9.0.zip
+SET FFMPEG_ZIP=ffmpeg-n9.1-latest-win32-gpl-shared-9.1.zip
 
 IF NOT EXIST ffmpeg\%FFMPEG_ZIP% (
   ECHO Downloading "%FFMPEG_ZIP%"...

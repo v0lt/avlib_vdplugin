@@ -2,7 +2,7 @@
 
 Copy 'avlib-1.vdplugin' to 'VirtualDub2\plugins64' or 'VirtualDub2\plugins32' folder.
 
-Copy FFMpeg 9.0 DLLs to 'VirtualDub2' folder.
+Copy FFMpeg 9.1 DLLs to 'VirtualDub2' folder.
 * avcodec-63.dll
 * avformat-63.dll
 * avutil-61.dll
