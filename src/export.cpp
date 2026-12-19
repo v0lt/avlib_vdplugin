@@ -683,21 +683,21 @@ void FFOutputFile::SetVideo(uint32 index, const VDXStreamInfo& si, const void* p
 	import_bmp(st, pFormat, cbFormat);
 	adjust_codec_tag(st);
 
-	st->codecpar->format = (AVPixelFormat)si.format;
-	st->codecpar->bit_rate = si.bit_rate;
-	st->codecpar->bits_per_coded_sample = si.bits_per_coded_sample;
-	st->codecpar->bits_per_raw_sample = si.bits_per_raw_sample;
-	st->codecpar->profile = si.profile;
-	st->codecpar->level = si.level;
+	st->codecpar->format                  = (AVPixelFormat)si.format;
+	st->codecpar->bit_rate                = si.bit_rate;
+	st->codecpar->bits_per_coded_sample   = si.bits_per_coded_sample;
+	st->codecpar->bits_per_raw_sample     = si.bits_per_raw_sample;
+	st->codecpar->profile                 = si.profile;
+	st->codecpar->level                   = si.level;
 	st->codecpar->sample_aspect_ratio.num = si.sar_width;
 	st->codecpar->sample_aspect_ratio.den = si.sar_height;
-	st->codecpar->field_order = (AVFieldOrder)si.field_order;
-	st->codecpar->color_range = (AVColorRange)si.color_range;
-	st->codecpar->color_primaries = (AVColorPrimaries)si.color_primaries;
-	st->codecpar->color_trc = (AVColorTransferCharacteristic)si.color_trc;
-	st->codecpar->color_space = (AVColorSpace)si.color_space;
-	st->codecpar->chroma_location = (AVChromaLocation)si.chroma_location;
-	st->codecpar->video_delay = si.video_delay;
+	st->codecpar->field_order             = (AVFieldOrder)si.field_order;
+	st->codecpar->color_range             = (AVColorRange)si.color_range;
+	st->codecpar->color_primaries         = (AVColorPrimaries)si.color_primaries;
+	st->codecpar->color_trc               = (AVColorTransferCharacteristic)si.color_trc;
+	st->codecpar->color_space             = (AVColorSpace)si.color_space;
+	st->codecpar->chroma_location         = (AVChromaLocation)si.chroma_location;
+	st->codecpar->video_delay             = si.video_delay;
 	//?/avcodec_parameters_from_context(st->codecpar,st->codec);
 	st->sample_aspect_ratio = st->codecpar->sample_aspect_ratio;
 
