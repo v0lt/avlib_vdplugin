@@ -1209,6 +1209,7 @@ bool VDFFVideoSource::SetTargetFormat(nsVDXPixmap::VDXPixmapFormat opt_format, b
 	case AV_PIX_FMT_YUV420P:
 	case AV_PIX_FMT_YUVJ420P:
 		src_fmt = AV_PIX_FMT_YUV420P;
+		perfect_format = kPixFormat_YUV420_Planar;
 		trigger = kPixFormat_YUV420_Planar;
 		perfect_bitexact = true;
 		// examples: xvid
