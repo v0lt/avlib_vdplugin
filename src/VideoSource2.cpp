@@ -1075,17 +1075,49 @@ bool VDFFVideoSource::SetTargetFormat(nsVDXPixmap::VDXPixmapFormat opt_format, b
 	m_convertInfo.in_subs = m_convertInfo.in_yuv && (desc->log2_chroma_w + desc->log2_chroma_h) > 0;
 	int src_max_value = (1 << desc->comp[0].depth) - 1;
 
-	bool colorspaceBT709 = false; // BT.601
+	m_pixmap_info.clear();
+
 	switch (m_pCodecCtx->colorspace) {
-	case AVCOL_SPC_UNSPECIFIED:
-		if (m_pCodecCtx->width <= 1024 && m_pCodecCtx->height <= 576) {
-			break;
-		}
-		[[fallthrough]];
+	case AVCOL_SPC_BT470BG:
+	case AVCOL_SPC_SMPTE170M:
+	case AVCOL_SPC_SMPTE240M:
+		m_pixmap_info.colorSpaceMode = kColorSpaceMode_601;
+		break;
 	case AVCOL_SPC_BT709:
 	case AVCOL_SPC_BT2020_NCL: // VirtualDub does not support BT.2020
 	case AVCOL_SPC_BT2020_CL:
-		colorspaceBT709 = true;
+		m_pixmap_info.colorSpaceMode = kColorSpaceMode_709;
+		break;
+	case AVCOL_SPC_UNSPECIFIED:
+		if (!(desc->flags & AV_PIX_FMT_FLAG_RGB) && desc->nb_components >= 3) {
+			if (m_pCodecCtx->width <= 1024 && m_pCodecCtx->height <= 576) {
+				m_pixmap_info.colorSpaceMode = kColorSpaceMode_601;
+			} else {
+				m_pixmap_info.colorSpaceMode = kColorSpaceMode_709;
+			}
+		}
+		break;
+	}
+
+	switch (m_pCodecCtx->color_range) {
+	case AVCOL_RANGE_MPEG:
+		m_pixmap_info.colorRangeMode = kColorRangeMode_Limited;
+		break;
+	case AVCOL_RANGE_JPEG:
+		m_pixmap_info.colorRangeMode = kColorRangeMode_Full;
+		break;
+	}
+
+	switch (m_pCodecCtx->field_order) {
+	case AV_FIELD_PROGRESSIVE:
+		m_pixmap_info.fieldOrderMode = kFieldOrderMode_Progressive;
+		break;
+	case AV_FIELD_TT:
+		m_pixmap_info.fieldOrderMode = kFieldOrderMode_TFF;
+		break;
+	case AV_FIELD_BB:
+		m_pixmap_info.fieldOrderMode = kFieldOrderMode_BFF;
+		break;
 	}
 
 	switch (frame_fmt) {
@@ -1177,14 +1209,6 @@ bool VDFFVideoSource::SetTargetFormat(nsVDXPixmap::VDXPixmapFormat opt_format, b
 	case AV_PIX_FMT_YUV420P:
 	case AV_PIX_FMT_YUVJ420P:
 		src_fmt = AV_PIX_FMT_YUV420P;
-		switch (m_pCodecCtx->field_order) {
-		case AV_FIELD_TT:
-		case AV_FIELD_BB:
-			perfect_format = kPixFormat_YUV420i_Planar;
-			break;
-		default:
-			perfect_format = kPixFormat_YUV420_Planar;
-		}
 		trigger = kPixFormat_YUV420_Planar;
 		perfect_bitexact = true;
 		// examples: xvid
@@ -1429,97 +1453,6 @@ bool VDFFVideoSource::SetTargetFormat(nsVDXPixmap::VDXPixmapFormat opt_format, b
 	// tweak output yuv formats for VD here
 	VDXPixmapFormat format = base_format;
 
-	/*if (format==kPixFormat_YUV420_Planar && m_convertInfo.av_fmt==AV_PIX_FMT_YUV420P && opt_format!=kPixFormat_YUV420_Planar) {
-		AVFieldOrder fo = m_pCodecCtx->field_order;
-		if(fo==AV_FIELD_TT) format = kPixFormat_YUV420it_Planar;
-		if(fo==AV_FIELD_BB) format = kPixFormat_YUV420ib_Planar;
-	}*/
-
-	if (m_pCodecCtx->color_range == AVCOL_RANGE_JPEG) {
-		switch (format) {
-		case kPixFormat_YUV420_Planar:
-			format = kPixFormat_YUV420_Planar_FR;
-			break;
-		case kPixFormat_YUV420i_Planar:
-			format = kPixFormat_YUV420i_Planar_FR;
-			break;
-		case kPixFormat_YUV420it_Planar:
-			format = kPixFormat_YUV420it_Planar_FR;
-			break;
-		case kPixFormat_YUV420ib_Planar:
-			format = kPixFormat_YUV420ib_Planar_FR;
-			break;
-		case kPixFormat_YUV422_Planar:
-			format = kPixFormat_YUV422_Planar_FR;
-			break;
-		case kPixFormat_YUV444_Planar:
-			format = kPixFormat_YUV444_Planar_FR;
-			break;
-		case kPixFormat_YUV422_UYVY:
-			format = kPixFormat_YUV422_UYVY_FR;
-			break;
-		case kPixFormat_YUV422_YUYV:
-			format = kPixFormat_YUV422_YUYV_FR;
-			break;
-		case kPixFormat_Y8:
-			format = kPixFormat_Y8_FR;
-			break;
-		}
-	}
-
-	if (colorspaceBT709) {
-		switch (format) {
-		case kPixFormat_YUV420_Planar:
-			format = kPixFormat_YUV420_Planar_709;
-			break;
-		case kPixFormat_YUV420_Planar_FR:
-			format = kPixFormat_YUV420_Planar_709_FR;
-			break;
-		case kPixFormat_YUV420i_Planar:
-			format = kPixFormat_YUV420i_Planar_709;
-			break;
-		case kPixFormat_YUV420i_Planar_FR:
-			format = kPixFormat_YUV420i_Planar_709_FR;
-			break;
-		case kPixFormat_YUV420it_Planar:
-			format = kPixFormat_YUV420it_Planar_709;
-			break;
-		case kPixFormat_YUV420it_Planar_FR:
-			format = kPixFormat_YUV420it_Planar_709_FR;
-			break;
-		case kPixFormat_YUV420ib_Planar:
-			format = kPixFormat_YUV420ib_Planar_709;
-			break;
-		case kPixFormat_YUV420ib_Planar_FR:
-			format = kPixFormat_YUV420ib_Planar_709_FR;
-			break;
-		case kPixFormat_YUV422_Planar:
-			format = kPixFormat_YUV422_Planar_709;
-			break;
-		case kPixFormat_YUV422_Planar_FR:
-			format = kPixFormat_YUV422_Planar_709_FR;
-			break;
-		case kPixFormat_YUV444_Planar:
-			format = kPixFormat_YUV444_Planar_709;
-			break;
-		case kPixFormat_YUV444_Planar_FR:
-			format = kPixFormat_YUV444_Planar_709_FR;
-			break;
-		case kPixFormat_YUV422_UYVY:
-			format = kPixFormat_YUV422_UYVY_709;
-			break;
-		case kPixFormat_YUV422_UYVY_FR:
-			format = kPixFormat_YUV422_UYVY_709_FR;
-			break;
-		case kPixFormat_YUV422_YUYV:
-			format = kPixFormat_YUV422_YUYV_709;
-			break;
-		case kPixFormat_YUV422_YUYV_FR:
-			format = kPixFormat_YUV422_YUYV_709_FR;
-			break;
-		}
-	}
-
 	if (head && head->m_pixmap.format != format) {
 		format = (VDXPixmapFormat)head->m_pixmap.format;
 		ext_format = head->m_convertInfo.ext_format;
@@ -1551,8 +1484,6 @@ bool VDFFVideoSource::SetTargetFormat(nsVDXPixmap::VDXPixmapFormat opt_format, b
 		break;
 	case kPixFormat_Y16:
 		m_pixmap_info.ref_r = 0xFFFF;
-		if (m_pCodecCtx->color_range == AVCOL_RANGE_MPEG) m_pixmap_info.colorRangeMode = kColorRangeMode_Limited;
-		if (m_pCodecCtx->color_range == AVCOL_RANGE_JPEG) m_pixmap_info.colorRangeMode = kColorRangeMode_Full;
 		break;
 	case kPixFormat_YUV422_V210:
 	case kPixFormat_YUV422_YU64:
@@ -1571,9 +1502,6 @@ bool VDFFVideoSource::SetTargetFormat(nsVDXPixmap::VDXPixmapFormat opt_format, b
 			m_pixmap_info.ref_r = src_max_value;
 			m_pixmap_info.ref_a = src_max_value;
 		}
-		if (m_pCodecCtx->colorspace == AVCOL_SPC_BT709) m_pixmap_info.colorSpaceMode = kColorSpaceMode_709;
-		if (m_pCodecCtx->color_range == AVCOL_RANGE_MPEG) m_pixmap_info.colorRangeMode = kColorRangeMode_Limited;
-		if (m_pCodecCtx->color_range == AVCOL_RANGE_JPEG) m_pixmap_info.colorRangeMode = kColorRangeMode_Full;
 		break;
 	}
 	if ((desc->flags & AV_PIX_FMT_FLAG_ALPHA) && (out_desc->flags & AV_PIX_FMT_FLAG_ALPHA)) {
