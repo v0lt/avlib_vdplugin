@@ -1475,7 +1475,6 @@ bool VDFFVideoSource::SetTargetFormat(nsVDXPixmap::VDXPixmapFormat opt_format, b
 	m_pixmap.w = w;
 	m_pixmap.h = h;
 
-	m_pixmap_info.clear();
 	switch (format) {
 	case kPixFormat_XRGB64:
 		m_pixmap_info.ref_r = 0xFFFF;
